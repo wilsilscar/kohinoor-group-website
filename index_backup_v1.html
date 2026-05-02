@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kohinoor Group — Building Superior Subsidiaries</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,600&family=Montserrat:wght@200;300;400;500;600;700&display=swap" rel="stylesheet">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.158.0/examples/jsm/"
+  }
+}
+</script>
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --gold:#D4AF37;--gold-light:#F0C040;--gold-dark:#B8860B;--gold-warm:#FFD700;
+  --black:#000;--black-2:#0a0a0a;--black-3:#111;--black-4:#161616;
+  --text-muted:rgba(212,175,55,.55);--text-dim:rgba(255,255,255,.6)
+}
+html{scroll-behavior:smooth;font-size:16px}
+body{background:var(--black);color:#fff;font-family:'Montserrat',sans-serif;font-weight:300;overflow-x:hidden;cursor:none}
+::selection{background:rgba(212,175,55,.3);color:#fff}
+a{color:inherit;text-decoration:none}
+img{max-width:100%;display:block}
+
+/* ── CANVAS BG ── */
+#webgl-bg{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none}
+
+/* ── CONTENT WRAPPER ── */
+#page-content{position:relative;z-index:1}
+
+/* ── CURSOR ── */
+#cursor{position:fixed;width:10px;height:10px;border-radius:50%;background:var(--gold);pointer-events:none;z-index:99999;transform:translate(-50%,-50%);transition:transform .15s ease,opacity .2s}
+#cursor-ring{position:fixed;width:36px;height:36px;border-radius:50%;border:1px solid rgba(212,175,55,.5);pointer-events:none;z-index:99998;transform:translate(-50%,-50%);transition:width .25s,height .25s}
+
+/* ── SCROLL PROGRESS ── */
+#scroll-progress{position:fixed;top:0;left:0;height:2px;background:linear-gradient(90deg,var(--gold-dark),var(--gold),var(--gold-warm));z-index:10000;width:0%;box-shadow:0 0 8px var(--gold)}
+
+/* ── PRELOADER ── */
+#preloader{position:fixed;inset:0;background:var(--black);z-index:9999;display:flex;align-items:center;justify-content:center;flex-direction:column;transition:opacity .8s ease,visibility .8s ease}
+#preloader.hidden{opacity:0;visibility:hidden}
+.preloader-logo{width:80px;height:80px;animation:pre-pulse 1.4s ease-in-out infinite}
+.preloader-text{font-size:.6rem;letter-spacing:.4em;color:var(--text-muted);margin-top:18px;animation:pre-pulse 1.4s ease-in-out infinite .3s}
+@keyframes pre-pulse{0%,100%{opacity:.2;transform:scale(.97)}50%{opacity:1;transform:scale(1)}}
+
+/* ── NAVBAR ── */
+#navbar{position:fixed;top:0;left:0;right:0;z-index:1000;padding:0 5%;height:72px;display:flex;align-items:center;justify-content:space-between;background:rgba(0,0,0,0);backdrop-filter:blur(0);border-bottom:1px solid transparent;transition:background .5s,backdrop-filter .5s,border-color .5s}
+#navbar.scrolled{background:rgba(0,0,0,.9);backdrop-filter:blur(20px);border-color:rgba(212,175,55,.12)}
+.nav-logo{display:flex;align-items:center;gap:12px}
+.nav-logo img{height:34px;width:auto;filter:brightness(1)}
+.nav-logo-text{font-size:.65rem;font-weight:600;letter-spacing:.25em;color:var(--gold)}
+.nav-links{display:flex;gap:38px;list-style:none}
+.nav-links a{font-size:.62rem;font-weight:500;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,.65);position:relative;padding-bottom:4px;transition:color .3s}
+.nav-links a::after{content:'';position:absolute;bottom:0;left:0;width:0;height:1px;background:var(--gold);transition:width .3s}
+.nav-links a:hover,.nav-links a.active{color:var(--gold)}
+.nav-links a:hover::after,.nav-links a.active::after{width:100%}
+.hamburger{display:none;flex-direction:column;gap:5px;cursor:none}
+.hamburger span{width:24px;height:1.5px;background:var(--gold);transition:all .3s}
+.hamburger.open span:nth-child(1){transform:translateY(6.5px) rotate(45deg)}
+.hamburger.open span:nth-child(2){opacity:0}
+.hamburger.open span:nth-child(3){transform:translateY(-6.5px) rotate(-45deg)}
+.nav-drawer{position:fixed;top:0;right:-100%;bottom:0;width:280px;background:rgba(8,8,8,.97);backdrop-filter:blur(20px);z-index:999;padding:100px 40px 40px;border-left:1px solid rgba(212,175,55,.12);transition:right .4s cubic-bezier(.77,0,.175,1)}
+.nav-drawer.open{right:0}
+.nav-drawer ul{list-style:none;display:flex;flex-direction:column;gap:28px}
+.nav-drawer a{font-size:1rem;letter-spacing:.15em;color:rgba(255,255,255,.7);transition:color .3s}
+.nav-drawer a:hover{color:var(--gold)}
+
+/* ── HERO ── */
+#hero{position:relative;width:100%;height:100vh;background:transparent;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.hero-content{position:relative;z-index:3;text-align:center;opacity:0;transform:translateY(28px);transition:opacity 1.4s ease,transform 1.4s ease}
+.hero-content.visible{opacity:1;transform:translateY(0)}
+.hero-wordmark{font-family:'Cormorant Garamond',serif;font-size:clamp(2.4rem,6vw,5rem);font-weight:300;letter-spacing:.5em;color:var(--gold);text-transform:uppercase;display:block;line-height:1;margin-bottom:18px;background:linear-gradient(90deg,var(--gold-dark) 0%,var(--gold) 40%,var(--gold-warm) 55%,var(--gold) 70%,var(--gold-dark) 100%);background-size:200% auto;-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;animation:shimmer-text 5s linear infinite}
+@keyframes shimmer-text{0%{background-position:0% center}100%{background-position:200% center}}
+.hero-tagline{font-size:clamp(.55rem,1.1vw,.75rem);font-weight:300;letter-spacing:.3em;color:var(--text-muted);text-transform:uppercase}
+.hero-scroll{position:absolute;bottom:36px;left:50%;transform:translateX(-50%);z-index:3;display:flex;flex-direction:column;align-items:center;gap:8px;opacity:.55}
+.hero-scroll span{font-size:.5rem;letter-spacing:.25em;color:var(--gold);text-transform:uppercase}
+.chevron{width:18px;height:18px;border-right:1px solid var(--gold);border-bottom:1px solid var(--gold);transform:rotate(45deg);animation:chev 1.8s ease-in-out infinite}
+@keyframes chev{0%,100%{transform:rotate(45deg) translateY(0);opacity:.4}50%{transform:rotate(45deg) translateY(6px);opacity:1}}
+
+/* ── SECTION COMMONS ── */
+section{position:relative}
+.section-inner{max-width:1200px;margin:0 auto;padding:0 5%}
+.section-number{position:absolute;font-family:'Cormorant Garamond',serif;font-size:clamp(5rem,14vw,11rem);font-weight:700;color:rgba(212,175,55,.04);top:40px;left:5%;line-height:1;pointer-events:none;user-select:none}
+.section-label{font-size:.6rem;letter-spacing:.4em;color:var(--gold);text-transform:uppercase;margin-bottom:14px;display:flex;align-items:center;gap:12px}
+.section-label::before{content:'';display:inline-block;width:30px;height:1px;background:var(--gold)}
+.section-heading{font-family:'Cormorant Garamond',serif;font-size:clamp(1.9rem,4vw,3rem);font-weight:400;color:#fff;line-height:1.2;margin-bottom:18px}
+.gold-line{width:50px;height:1px;background:linear-gradient(90deg,var(--gold),transparent);margin:22px 0}
+.reveal{opacity:0;transform:translateY(40px);transition:opacity .9s ease,transform .9s ease}
+.reveal.left{transform:translateX(-40px)}
+.reveal.right{transform:translateX(40px)}
+.reveal.visible{opacity:1;transform:translate(0)}
+.reveal-delay-1{transition-delay:.1s}.reveal-delay-2{transition-delay:.2s}.reveal-delay-3{transition-delay:.3s}
+.reveal-delay-4{transition-delay:.4s}.reveal-delay-5{transition-delay:.5s}.reveal-delay-6{transition-delay:.6s}
+
+/* ── ABOUT ── */
+#about{padding:140px 0 100px;background:rgba(10,10,10,.93)}
+.about-grid{display:grid;grid-template-columns:1fr 1fr;gap:80px;align-items:center;margin-top:60px}
+.about-text{font-size:1.05rem;line-height:1.9;color:rgba(255,255,255,.75);font-weight:300}
+.about-tags{display:flex;flex-wrap:wrap;gap:10px;margin-top:36px}
+.about-tag{padding:7px 20px;border:1px solid rgba(212,175,55,.25);font-size:.6rem;letter-spacing:.2em;color:var(--gold);text-transform:uppercase;font-weight:500;transition:background .3s,border-color .3s}
+.about-tag:hover{background:rgba(212,175,55,.1);border-color:var(--gold)}
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:2px}
+.stat-card{background:rgba(17,17,17,.97);padding:40px 30px;border:1px solid rgba(212,175,55,.1);transition:border-color .4s,background .4s;position:relative;overflow:hidden}
+.stat-card::before{content:'';position:absolute;bottom:0;left:0;width:100%;height:1px;background:linear-gradient(90deg,var(--gold),transparent);transform:scaleX(0);transform-origin:left;transition:transform .5s}
+.stat-card:hover{border-color:rgba(212,175,55,.3);background:rgba(22,22,22,.97)}.stat-card:hover::before{transform:scaleX(1)}
+.stat-number{font-family:'Cormorant Garamond',serif;font-size:3rem;font-weight:600;color:var(--gold);line-height:1;margin-bottom:8px}
+.stat-label{font-size:.6rem;letter-spacing:.2em;color:rgba(255,255,255,.45);text-transform:uppercase;font-weight:500}
+
+/* ── VISION ── */
+#vision{padding:120px 0;background:rgba(17,17,17,.93)}
+.vm-grid{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:60px}
+.vm-card{background:rgba(22,22,22,.97);border:1px solid rgba(212,175,55,.15);padding:50px 44px;position:relative;overflow:hidden;transition:border-color .4s,transform .4s,box-shadow .4s}
+.vm-card:hover{border-color:rgba(212,175,55,.5);transform:translateY(-6px);box-shadow:0 30px 70px rgba(0,0,0,.5),0 0 40px rgba(212,175,55,.06)}
+.vm-icon{width:52px;height:52px;margin-bottom:28px;color:var(--gold)}
+.vm-card-label{font-family:'Cormorant Garamond',serif;font-size:.72rem;letter-spacing:.35em;color:var(--gold);text-transform:uppercase;margin-bottom:16px;font-weight:500}
+.vm-card-text{font-family:'Cormorant Garamond',serif;font-size:1.2rem;font-weight:400;line-height:1.85;color:rgba(255,255,255,.82);font-style:italic}
+.vm-shimmer{position:absolute;top:0;left:-100%;width:60%;height:100%;background:linear-gradient(90deg,transparent,rgba(212,175,55,.04),transparent);transition:left .8s ease}
+.vm-card:hover .vm-shimmer{left:140%}
+
+/* ── DIVISIONS ── */
+#divisions{padding:120px 0;background:rgba(10,10,10,.93)}
+.divisions-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:60px}
+.division-card{background:rgba(17,17,17,.98);border:1px solid rgba(212,175,55,.15);padding:46px 34px;position:relative;overflow:hidden;cursor:none;transition:border-color .4s;transform-style:preserve-3d}
+.division-card:hover{border-color:rgba(212,175,55,.4)}
+.division-icon{width:52px;height:52px;margin-bottom:26px;color:var(--gold)}
+.division-name{font-family:'Cormorant Garamond',serif;font-size:1.5rem;font-weight:500;color:var(--gold);margin-bottom:5px;line-height:1.2}
+.division-sub{font-size:.58rem;letter-spacing:.2em;color:rgba(212,175,55,.45);text-transform:uppercase;margin-bottom:22px}
+.division-text{font-size:.86rem;line-height:1.8;color:rgba(255,255,255,.6);font-weight:300}
+.division-glow{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 0%,rgba(212,175,55,.08),transparent 70%);opacity:0;transition:opacity .5s;pointer-events:none}
+.division-card:hover .division-glow{opacity:1}
+.division-shimmer{position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(90deg,transparent,rgba(212,175,55,.07),transparent);pointer-events:none}
+.division-card:hover .division-shimmer{animation:div-shimmer .8s ease forwards}
+@keyframes div-shimmer{from{left:-60%}to{left:160%}}
+
+/* ── MILESTONES ── */
+#milestones{padding:120px 0;background:rgba(17,17,17,.93)}
+.timeline{position:relative;margin-top:70px;padding-bottom:40px}
+.timeline::before{content:'';position:absolute;left:50%;top:0;bottom:0;width:1px;background:linear-gradient(to bottom,transparent,var(--gold-dark) 5%,var(--gold) 50%,var(--gold-dark) 95%,transparent);transform:translateX(-50%)}
+.milestone{display:flex;width:100%;margin-bottom:56px;position:relative}
+.milestone.left{flex-direction:row}
+.milestone.right{flex-direction:row-reverse}
+.milestone-content{width:44%;padding:30px 36px;background:rgba(22,22,22,.97);border:1px solid rgba(212,175,55,.12);transition:border-color .4s,box-shadow .4s}
+.milestone-content:hover{border-color:rgba(212,175,55,.35);box-shadow:0 10px 40px rgba(0,0,0,.4)}
+.milestone.left .milestone-content{margin-right:6%}
+.milestone.right .milestone-content{margin-left:6%}
+.milestone-dot{position:absolute;left:50%;top:28px;transform:translateX(-50%);width:13px;height:13px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 4px rgba(212,175,55,.2),0 0 20px rgba(212,175,55,.4);z-index:2}
+.milestone-year{font-family:'Cormorant Garamond',serif;font-size:2.3rem;font-weight:700;color:var(--gold);line-height:1;margin-bottom:10px}
+.milestone-companies{display:flex;flex-direction:column;gap:6px}
+.milestone-company{font-size:.76rem;color:rgba(255,255,255,.7);font-weight:300;display:flex;align-items:center;gap:8px;letter-spacing:.04em}
+.milestone-company::before{content:'';width:4px;height:4px;border-radius:50%;background:var(--gold);flex-shrink:0}
+
+/* ── LEADERSHIP ── */
+#leadership{padding:120px 0;background:rgba(10,10,10,.93)}
+.leader-chairman-wrap{display:flex;justify-content:center;margin-top:60px;margin-bottom:44px}
+.leader-card{background:rgba(17,17,17,.98);border:1px solid rgba(212,175,55,.2);padding:30px 26px;text-align:center;position:relative;overflow:hidden;transition:border-color .4s,transform .4s,box-shadow .4s}
+.leader-card::after{content:'';position:absolute;bottom:0;left:0;width:100%;height:2px;background:linear-gradient(90deg,transparent,var(--gold),transparent);transform:scaleX(0);transition:transform .5s}
+.leader-card:hover{border-color:rgba(212,175,55,.45);transform:translateY(-5px);box-shadow:0 20px 50px rgba(0,0,0,.5)}
+.leader-card:hover::after{transform:scaleX(1)}
+.leader-photo{width:110px;height:110px;border-radius:50%;object-fit:cover;border:2px solid rgba(212,175,55,.4);margin:0 auto 16px;display:block;transition:border-color .4s}
+.leader-card:hover .leader-photo{border-color:var(--gold)}
+.leader-name{font-family:'Cormorant Garamond',serif;font-size:1.15rem;font-weight:500;color:var(--gold);margin-bottom:5px}
+.leader-title{font-size:.56rem;letter-spacing:.2em;color:rgba(255,255,255,.4);text-transform:uppercase;font-weight:500}
+.chairman-card{width:230px}
+.chairman-card .leader-photo{width:140px;height:140px}
+.chairman-card .leader-name{font-size:1.5rem}
+.leaders-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:14px}
+.leaders-row.five{grid-template-columns:repeat(4,1fr)}
+.org-connector{display:flex;justify-content:center;margin-bottom:-6px}
+.org-connector-line{width:1px;height:38px;background:linear-gradient(to bottom,var(--gold),rgba(212,175,55,.15))}
+
+/* ── CONTACT ── */
+#contact{padding:120px 0 0;background:rgba(17,17,17,.93)}
+.contact-inner{text-align:center;padding-bottom:80px}
+.contact-label{font-size:.6rem;letter-spacing:.4em;color:var(--gold);text-transform:uppercase;margin-bottom:18px}
+.contact-heading{font-family:'Cormorant Garamond',serif;font-size:clamp(1.9rem,4vw,3rem);font-weight:400;color:#fff;margin-bottom:50px}
+.contact-divider{width:100%;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent);margin-bottom:50px}
+.contact-details{display:flex;justify-content:center;gap:80px;flex-wrap:wrap;margin-bottom:48px}
+.contact-item{text-align:center}
+.contact-item-label{font-size:.55rem;letter-spacing:.3em;color:var(--text-muted);text-transform:uppercase;margin-bottom:10px}
+.contact-item-value{font-family:'Cormorant Garamond',serif;font-size:1.15rem;font-weight:400;color:#fff}
+.contact-address{font-size:.85rem;color:rgba(255,255,255,.55);line-height:1.8;max-width:360px;margin:0 auto 60px}
+footer{border-top:1px solid rgba(212,175,55,.08);padding:34px 5%;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px}
+.footer-logo img{height:26px;width:auto;opacity:.35;filter:grayscale(20%);transition:opacity .3s}
+.footer-logo:hover img{opacity:.65}
+.footer-copy{font-size:.56rem;letter-spacing:.15em;color:rgba(255,255,255,.25)}
+.footer-tagline{font-family:'Cormorant Garamond',serif;font-size:.72rem;font-style:italic;color:rgba(212,175,55,.3)}
+
+/* ── RESPONSIVE ── */
+@media(max-width:1024px){.divisions-grid{grid-template-columns:1fr 1fr}.leaders-row,.leaders-row.five{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:768px){
+  .nav-links{display:none}.hamburger{display:flex}
+  .about-grid,.vm-grid{grid-template-columns:1fr}
+  .divisions-grid,.leaders-row,.leaders-row.five{grid-template-columns:1fr}
+  .about-grid{gap:50px}
+  .timeline::before{left:20px}
+  .milestone,.milestone.right{flex-direction:column;padding-left:50px}
+  .milestone-content{width:100%;margin:0!important}
+  .milestone-dot{left:20px;top:24px;transform:translateX(-50%)}
+  .contact-details{gap:40px}
+  footer{flex-direction:column;text-align:center}
+}
+@media(max-width:480px){.stats-grid{grid-template-columns:1fr}.leaders-row,.leaders-row.five{grid-template-columns:1fr 1fr}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+
+<!-- 3D WebGL Background -->
+<canvas id="webgl-bg"></canvas>
+
+<div id="page-content">
+
+<!-- Preloader -->
+<div id="preloader">
+  <svg class="preloader-logo" viewBox="0 0 100 100" fill="none">
+    <circle cx="50" cy="50" r="46" stroke="#D4AF37" stroke-width="1.5"/>
+    <polygon points="50,8 57,40 50,50 43,40" fill="#D4AF37" opacity=".9"/>
+    <polygon points="92,50 60,57 50,50 60,43" fill="#D4AF37" opacity=".75"/>
+    <polygon points="50,92 43,60 50,50 57,60" fill="#D4AF37" opacity=".9"/>
+    <polygon points="8,50 40,43 50,50 40,57" fill="#D4AF37" opacity=".75"/>
+    <polygon points="71,15 62,45 50,50 56,38" fill="#D4AF37" opacity=".5"/>
+    <polygon points="85,71 55,62 50,50 63,56" fill="#D4AF37" opacity=".5"/>
+    <polygon points="29,85 38,55 50,50 44,62" fill="#D4AF37" opacity=".5"/>
+    <polygon points="15,29 45,38 50,50 37,44" fill="#D4AF37" opacity=".5"/>
+  </svg>
+  <div class="preloader-text">Kohinoor Group</div>
+</div>
+
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+<div id="scroll-progress"></div>
+
+<!-- Nav -->
+<nav id="navbar">
+  <div class="nav-logo">
+    <img src="assets/images/image2.png" alt="Kohinoor Group">
+    <span class="nav-logo-text">Kohinoor Group</span>
+  </div>
+  <ul class="nav-links" id="nav-links">
+    <li><a href="#about">About</a></li>
+    <li><a href="#vision">Vision</a></li>
+    <li><a href="#divisions">Divisions</a></li>
+    <li><a href="#milestones">Milestones</a></li>
+    <li><a href="#leadership">Leadership</a></li>
+    <li><a href="#contact">Contact</a></li>
+  </ul>
+  <div class="hamburger" id="hamburger" onclick="toggleDrawer()">
+    <span></span><span></span><span></span>
+  </div>
+</nav>
+
+<div class="nav-drawer" id="nav-drawer">
+  <ul>
+    <li><a href="#about" onclick="closeDrawer()">About</a></li>
+    <li><a href="#vision" onclick="closeDrawer()">Vision</a></li>
+    <li><a href="#divisions" onclick="closeDrawer()">Divisions</a></li>
+    <li><a href="#milestones" onclick="closeDrawer()">Milestones</a></li>
+    <li><a href="#leadership" onclick="closeDrawer()">Leadership</a></li>
+    <li><a href="#contact" onclick="closeDrawer()">Contact</a></li>
+  </ul>
+</div>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-content" id="hero-content">
+    <span class="hero-wordmark">Kohinoor Group</span>
+    <p class="hero-tagline">Building Superior Subsidiaries That Impact Society</p>
+  </div>
+  <div class="hero-scroll">
+    <span>Scroll</span>
+    <div class="chevron"></div>
+  </div>
+</section>
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="section-number">01</div>
+  <div class="section-inner">
+    <div class="reveal">
+      <div class="section-label">Who We Are</div>
+      <h2 class="section-heading">About Kohinoor Group</h2>
+      <div class="gold-line"></div>
+    </div>
+    <div class="about-grid">
+      <div>
+        <p class="about-text reveal reveal-delay-1">Established in 2013, Kohinoor Group is here to become a leading holding company in Indonesia by building excellent subsidiaries that impact society's quality of life through transparent, accountable, and sustainable management.</p>
+        <p class="about-text reveal reveal-delay-2" style="margin-top:20px">With roots dating back to 2001 through CV Rajawali Cellular, our group has grown into a diversified conglomerate spanning telecommunications, retail, advertising, and digital innovation — headquartered in Denpasar, Bali, with a presence across Bali, Lombok, Kupang, Nusa Tenggara, and beyond.</p>
+        <div class="about-tags reveal reveal-delay-3">
+          <span class="about-tag">Retail</span><span class="about-tag">Telecommunication</span><span class="about-tag">Advertising</span><span class="about-tag">Holding Company</span><span class="about-tag">Fintech</span><span class="about-tag">Technology</span>
+        </div>
+      </div>
+      <div class="stats-grid reveal right reveal-delay-2">
+        <div class="stat-card"><div class="stat-number" data-target="500" data-suffix="+">0</div><div class="stat-label">Employees</div></div>
+        <div class="stat-card"><div class="stat-number" data-target="20" data-suffix="+">0</div><div class="stat-label">Subsidiaries</div></div>
+        <div class="stat-card"><div class="stat-number" data-target="2001" data-suffix="">0</div><div class="stat-label">Established</div></div>
+        <div class="stat-card"><div class="stat-number" data-target="4" data-suffix="">0</div><div class="stat-label">Core Sectors</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- VISION -->
+<section id="vision">
+  <div class="section-number">02</div>
+  <div class="section-inner">
+    <div class="reveal"><div class="section-label">Our Direction</div><h2 class="section-heading">Vision &amp; Mission</h2><div class="gold-line"></div></div>
+    <div class="vm-grid">
+      <div class="vm-card reveal left reveal-delay-1">
+        <div class="vm-shimmer"></div>
+        <svg class="vm-icon" viewBox="0 0 56 56" fill="none" stroke="currentColor" stroke-width="1.2"><circle cx="28" cy="28" r="14"/><circle cx="28" cy="28" r="4" fill="currentColor" stroke="none"/><line x1="28" y1="4" x2="28" y2="12"/><line x1="28" y1="44" x2="28" y2="52"/><line x1="4" y1="28" x2="12" y2="28"/><line x1="44" y1="28" x2="52" y2="28"/><line x1="10" y1="10" x2="16" y2="16"/><line x1="40" y1="40" x2="46" y2="46"/><line x1="46" y1="10" x2="40" y2="16"/><line x1="16" y1="40" x2="10" y2="46"/></svg>
+        <div class="vm-card-label">Vision</div>
+        <p class="vm-card-text">"To become a leading company group in Indonesia by building superior subsidiaries that have an impact on the quality of life of the community through accountable and sustainable management."</p>
+      </div>
+      <div class="vm-card reveal right reveal-delay-2">
+        <div class="vm-shimmer"></div>
+        <svg class="vm-icon" viewBox="0 0 56 56" fill="none" stroke="currentColor" stroke-width="1.2"><circle cx="28" cy="22" r="14"/><path d="M14 44 Q28 38 42 44"/><circle cx="28" cy="22" r="5" fill="currentColor" stroke="none"/><line x1="28" y1="8" x2="28" y2="14"/><line x1="20" y1="22" x2="8" y2="22"/><line x1="36" y1="22" x2="48" y2="22"/><circle cx="8" cy="22" r="2" fill="currentColor" stroke="none"/><circle cx="48" cy="22" r="2" fill="currentColor" stroke="none"/></svg>
+        <div class="vm-card-label">Mission</div>
+        <p class="vm-card-text">"Contribute to the growth of the national economy and provide maximum service for all parties including shareholders, employees, business partners and always provide satisfactory service quality."</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- DIVISIONS -->
+<section id="divisions">
+  <div class="section-number">03</div>
+  <div class="section-inner">
+    <div class="reveal"><div class="section-label">Our Business</div><h2 class="section-heading">Core Divisions</h2><div class="gold-line"></div></div>
+    <div class="divisions-grid">
+      <div class="division-card reveal reveal-delay-1" data-tilt>
+        <div class="division-glow"></div><div class="division-shimmer"></div>
+        <svg class="division-icon" viewBox="0 0 56 56" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="14" y="8" width="28" height="40" rx="3"/><circle cx="28" cy="44" r="2" fill="currentColor" stroke="none"/><line x1="22" y1="14" x2="34" y2="14"/><path d="M8 20 Q4 28 8 36" stroke-linecap="round"/><path d="M48 20 Q52 28 48 36" stroke-linecap="round"/><path d="M13 16 Q8 24 13 32" stroke-linecap="round"/><path d="M43 16 Q48 24 43 32" stroke-linecap="round"/></svg>
+        <div class="division-name">Rajawali Cellular</div>
+        <div class="division-sub">CV Rajawali Cellular · Est. 1997</div>
+        <p class="division-text">A leading national telecommunications distribution company formed in 1997, headquartered in Denpasar. With 500+ employees, Telkomsel's premier distributor across Bali and Eastern Indonesia — delivering extraordinary experiences through people, products, technology and innovation.</p>
+        <div class="gold-line"></div>
+        <p class="division-text" style="font-size:.76rem;margin-top:4px"><span style="color:var(--gold);font-size:.56rem;letter-spacing:.15em;text-transform:uppercase">Vision: </span>Best Telkomsel Distributor — commitment, professionalism, continuous innovation.</p>
+      </div>
+      <div class="division-card reveal reveal-delay-2" data-tilt>
+        <div class="division-glow"></div><div class="division-shimmer"></div>
+        <svg class="division-icon" viewBox="0 0 56 56" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="10" y="12" width="36" height="28" rx="3"/><path d="M10 36 L6 46 L50 46 L46 36"/><line x1="18" y1="46" x2="38" y2="46"/><rect x="20" y="18" width="10" height="14" rx="1"/><line x1="36" y1="22" x2="40" y2="22"/><line x1="36" y1="26" x2="40" y2="26"/><line x1="36" y1="30" x2="40" y2="30"/></svg>
+        <div class="division-name">Cellular World</div>
+        <div class="division-sub">CV Cellular World · Est. 2007</div>
+        <p class="division-text">The leading smartphone &amp; gadget retailer in Bali &amp; Nusa Tenggara with 16+ locations. Stores across Gatot Subroto, Teuku Umar, Sesetan, Bedugul, Singaraja, Gianyar, Kupang, Mataram, Canggu, Lombok, and more — offering best quality products at best prices.</p>
+        <div class="gold-line"></div>
+        <p class="division-text" style="font-size:.76rem;margin-top:4px"><span style="color:var(--gold);font-size:.56rem;letter-spacing:.15em;text-transform:uppercase">Vision: </span>To be the Leading Smartphone &amp; Gadget Retailer in Indonesia.</p>
+      </div>
+      <div class="division-card reveal reveal-delay-3" data-tilt>
+        <div class="division-glow"></div><div class="division-shimmer"></div>
+        <svg class="division-icon" viewBox="0 0 56 56" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="28" cy="28" r="6"/><circle cx="10" cy="14" r="4"/><circle cx="46" cy="14" r="4"/><circle cx="10" cy="42" r="4"/><circle cx="46" cy="42" r="4"/><line x1="14" y1="16" x2="22" y2="24"/><line x1="42" y1="16" x2="34" y2="24"/><line x1="14" y1="40" x2="22" y2="32"/><line x1="42" y1="40" x2="34" y2="32"/></svg>
+        <div class="division-name">Rajawali Teknologi &amp; More</div>
+        <div class="division-sub">Diversified Subsidiaries · Est. 2018</div>
+        <p class="division-text">Rajawali Teknologi Indonesia — official Xiaomi distributor for Bali, NTB, NTT and Papua. Alongside TelcoPay, Mobitel, PT Metahub, beauty, food &amp; beverage, and digital platform subsidiaries spanning the full breadth of the Indonesian economy across 40+ active entities.</p>
+        <div class="gold-line"></div>
+        <p class="division-text" style="font-size:.76rem;margin-top:4px"><span style="color:var(--gold);font-size:.56rem;letter-spacing:.15em;text-transform:uppercase">Sectors: </span>Fintech · Digital Platforms · Beauty · F&amp;B · Technology · Advertising</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- MILESTONES -->
+<section id="milestones">
+  <div class="section-number">04</div>
+  <div class="section-inner">
+    <div class="reveal"><div class="section-label">Our Journey</div><h2 class="section-heading">Corporate Milestones</h2><div class="gold-line"></div></div>
+    <div class="timeline">
+      <div class="milestone left reveal"><div class="milestone-content"><div class="milestone-year">2001</div><div class="milestone-companies"><div class="milestone-company">CV Rajawali Cellular — Founded</div><div class="milestone-company">CV Rajawali Teknologi Indonesia</div></div></div><div class="milestone-dot"></div></div>
+      <div class="milestone right reveal"><div class="milestone-content"><div class="milestone-year">2007</div><div class="milestone-companies"><div class="milestone-company">CV Cellular World — First Store Opens</div><div class="milestone-company">CV Pyramid Multimedia</div><div class="milestone-company">PT Centrum Infomedia Teknologi</div></div></div><div class="milestone-dot"></div></div>
+      <div class="milestone left reveal"><div class="milestone-content"><div class="milestone-year">2011–12</div><div class="milestone-companies"><div class="milestone-company">PT Rajawali Kohinoor Jaya</div><div class="milestone-company">PT Motoworld Bali</div><div class="milestone-company">PT Sinergi Info Pratama</div></div></div><div class="milestone-dot"></div></div>
+      <div class="milestone right reveal"><div class="milestone-content"><div class="milestone-year">2013</div><div class="milestone-companies"><div class="milestone-company">CV Kohinoor — Holding Entity Established</div><div class="milestone-company">PT Istana Kohinoor</div><div class="milestone-company">PT Centrum Flores Perkasa</div></div></div><div class="milestone-dot"></div></div>
+      <div class="milestone left reveal"><div class="milestone-content"><div class="milestone-year">2015–17</div><div class="milestone-companies"><div class="milestone-company">PT Pyramid Multimedia</div><div class="milestone-company">PT Pizza Cepat Indonesia</div><div class="milestone-company">PT Rajawali Telekomunikasi Selular</div><div class="milestone-company">PT Exso Suara Indonesia</div></div></div><div class="milestone-dot"></div></div>
+      <div class="milestone right reveal"><div class="milestone-content"><div class="milestone-year">2019–20</div><div class="milestone-companies"><div class="milestone-company">PT Ekstra Proteksi Indonesia</div><div class="milestone-company">PT Pasir Emas Kohinoor</div><div class="milestone-company">PT Rajawali Inti Selular</div><div class="milestone-company">Erafone — Bali Expansion Partnership</div></div></div><div class="milestone-dot"></div></div>
+      <div class="milestone left reveal"><div class="milestone-content"><div class="milestone-year">2021–22</div><div class="milestone-companies"><div class="milestone-company">PT Impala Anugerah Sukses</div><div class="milestone-company">PT Global Insan Semesta</div><div class="milestone-company">PT Gemilang Karya Selularindo</div><div class="milestone-company">PT Rajawali Impala Utama</div><div class="milestone-company">PT Metahub</div></div></div><div class="milestone-dot"></div></div>
+      <div class="milestone right reveal"><div class="milestone-content"><div class="milestone-year">2023–24</div><div class="milestone-companies"><div class="milestone-company">PT Cellular World Indonesia</div><div class="milestone-company">PT Navala Beauty Lab</div><div class="milestone-company">PT Centrum Angkasa Indonesia</div><div class="milestone-company">PT Global Angkasa Solusindo</div><div class="milestone-company">PT Behike Samudera Nusantara</div></div></div><div class="milestone-dot"></div></div>
+      <div class="milestone left reveal"><div class="milestone-content"><div class="milestone-year">2025</div><div class="milestone-companies"><div class="milestone-company">PT Cesa Teknologi Angkasa</div><div class="milestone-company">PT Samvad Technology Services</div><div class="milestone-company">PT Juara Digital Platform</div><div class="milestone-company">PT Kohinoor Inti Nusantara</div><div class="milestone-company">PT Centrum Network Nusantara</div></div></div><div class="milestone-dot"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- LEADERSHIP -->
+<section id="leadership">
+  <div class="section-number">05</div>
+  <div class="section-inner">
+    <div class="reveal"><div class="section-label">Our People</div><h2 class="section-heading">Leadership &amp; Organisation</h2><div class="gold-line"></div></div>
+    <div class="leader-chairman-wrap reveal">
+      <div class="leader-card chairman-card">
+        <img src="assets/images/image6.png" alt="Amir Hamzah" class="leader-photo" onerror="this.style.display='none'">
+        <div class="leader-name">Amir Hamzah</div><div class="leader-title">Chairman</div>
+      </div>
+    </div>
+    <div class="org-connector reveal"><div class="org-connector-line"></div></div>
+    <div class="leaders-row reveal reveal-delay-1">
+      <div class="leader-card"><img src="assets/images/image7.png" alt="Zulaifa" class="leader-photo" onerror="this.style.display='none'"><div class="leader-name">Zulaifa</div><div class="leader-title">Chief Finance Controller</div></div>
+      <div class="leader-card"><img src="assets/images/image11.png" alt="Samina" class="leader-photo" onerror="this.style.display='none'"><div class="leader-name">Samina</div><div class="leader-title">Corporate Secretary</div></div>
+      <div class="leader-card"><img src="assets/images/image15.jpg" alt="Yoga Wiranjaya" class="leader-photo" onerror="this.style.display='none'"><div class="leader-name">Yoga Wiranjaya</div><div class="leader-title">Chief Tax Officer</div></div>
+      <div class="leader-card"><img src="assets/images/image13.png" alt="Kenny Purba" class="leader-photo" onerror="this.style.display='none'"><div class="leader-name">Kenny Purba</div><div class="leader-title">Chief Legal &amp; HCM</div></div>
+    </div>
+    <div class="org-connector reveal" style="margin:6px 0"><div class="org-connector-line"></div></div>
+    <div class="leaders-row five reveal reveal-delay-2">
+      <div class="leader-card"><img src="assets/images/image8.png" alt="Malika Jiwaji" class="leader-photo" onerror="this.style.display='none'"><div class="leader-name">Malika Jiwaji</div><div class="leader-title">CEO Cellular World</div></div>
+      <div class="leader-card"><img src="assets/images/image12.png" alt="Fakhrudin" class="leader-photo" onerror="this.style.display='none'"><div class="leader-name">Fakhrudin</div><div class="leader-title">CEO TelcoPay</div></div>
+      <div class="leader-card"><img src="assets/images/image9.jpeg" alt="I G N Gede Wirakusuma" class="leader-photo" onerror="this.style.display='none'"><div class="leader-name">I G N Gede Wirakusuma</div><div class="leader-title">CEO Mobitel</div></div>
+      <div class="leader-card"><img src="assets/images/image10.png" alt="Anisa Husain" class="leader-photo" onerror="this.style.display='none'"><div class="leader-name">Anisa Husain</div><div class="leader-title">Asset Management</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section id="contact">
+  <div class="section-inner">
+    <div class="contact-inner reveal">
+      <div class="contact-label">Get In Touch</div>
+      <h2 class="contact-heading">Connect With Kohinoor Group</h2>
+      <div class="contact-divider"></div>
+      <div class="contact-details">
+        <div class="contact-item"><div class="contact-item-label">Corporate Secretary</div><div class="contact-item-value">+62 812-3804-863</div></div>
+        <div class="contact-item"><div class="contact-item-label">Office</div><div class="contact-item-value">+62 821-4643-9794</div></div>
+      </div>
+      <p class="contact-address">Kohinoor Building<br>Jl. Gatot Subroto Timur No.17<br>Denpasar Timur 80237, Bali<br>Indonesia</p>
+    </div>
+  </div>
+  <footer>
+    <div class="footer-logo"><img src="assets/images/image2.png" alt="Kohinoor Group"></div>
+    <div class="footer-copy">&copy; 2025 Kohinoor Group. All rights reserved.</div>
+    <div class="footer-tagline">Building Superior Subsidiaries That Impact Society</div>
+  </footer>
+</section>
+
+</div><!-- /page-content -->
+
+<!-- ══════════════════════════════════════
+     UI SCRIPTS (non-module)
+══════════════════════════════════════ -->
+<script>
+/* CURSOR */
+const cur=document.getElementById('cursor'),curR=document.getElementById('cursor-ring');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;cur.style.left=mx+'px';cur.style.top=my+'px'});
+(function loop(){rx+=(mx-rx)*.1;ry+=(my-ry)*.1;curR.style.left=rx+'px';curR.style.top=ry+'px';requestAnimationFrame(loop)})();
+document.querySelectorAll('a,button,.division-card,.vm-card,.leader-card,.stat-card').forEach(el=>{
+  el.addEventListener('mouseenter',()=>{cur.style.transform='translate(-50%,-50%) scale(2)';curR.style.width='56px';curR.style.height='56px'});
+  el.addEventListener('mouseleave',()=>{cur.style.transform='translate(-50%,-50%) scale(1)';curR.style.width='36px';curR.style.height='36px'});
+});
+
+/* SCROLL PROGRESS */
+const pb=document.getElementById('scroll-progress');
+window.addEventListener('scroll',()=>{pb.style.width=(window.scrollY/(document.body.scrollHeight-window.innerHeight)*100)+'%'},{passive:true});
+
+/* NAVBAR */
+const nb=document.getElementById('navbar');
+const nls=document.querySelectorAll('.nav-links a');
+const secs=document.querySelectorAll('section[id]');
+window.addEventListener('scroll',()=>{
+  nb.classList.toggle('scrolled',window.scrollY>60);
+  let c='';secs.forEach(s=>{if(window.scrollY>=s.offsetTop-140)c=s.id});
+  nls.forEach(a=>a.classList.toggle('active',a.getAttribute('href')==='#'+c));
+},{passive:true});
+
+function toggleDrawer(){document.getElementById('nav-drawer').classList.toggle('open');document.getElementById('hamburger').classList.toggle('open')}
+function closeDrawer(){document.getElementById('nav-drawer').classList.remove('open');document.getElementById('hamburger').classList.remove('open')}
+
+/* REVEAL */
+const obs=new IntersectionObserver(e=>e.forEach(x=>{if(x.isIntersecting)x.target.classList.add('visible')}),{threshold:.1,rootMargin:'0px 0px -40px 0px'});
+document.querySelectorAll('.reveal').forEach(el=>obs.observe(el));
+
+/* COUNTERS */
+const cObs=new IntersectionObserver(e=>e.forEach(x=>{
+  if(x.isIntersecting&&!x.target.dataset.counted){
+    x.target.dataset.counted='1';
+    const tgt=+x.target.dataset.target,suf=x.target.dataset.suffix||'',dur=1800,s=performance.now();
+    function upd(now){const p=Math.min((now-s)/dur,1),v=Math.floor((1-Math.pow(1-p,3))*tgt);x.target.textContent=v.toLocaleString()+suf;if(p<1)requestAnimationFrame(upd)}
+    requestAnimationFrame(upd);
+  }
+}),{threshold:.5});
+document.querySelectorAll('.stat-number[data-target]').forEach(el=>cObs.observe(el));
+
+/* 3D CARD TILT */
+document.querySelectorAll('[data-tilt]').forEach(c=>{
+  c.addEventListener('mousemove',e=>{
+    const r=c.getBoundingClientRect(),dx=(e.clientX-r.left-r.width/2)/r.width,dy=(e.clientY-r.top-r.height/2)/r.height;
+    c.style.transform=`perspective(900px) rotateX(${-dy*9}deg) rotateY(${dx*9}deg) translateY(-5px)`;
+    c.style.boxShadow=`${-dx*18}px ${-dy*18}px 50px rgba(212,175,55,.1)`;
+  });
+  c.addEventListener('mouseleave',()=>{c.style.transform='';c.style.boxShadow=''});
+});
+
+/* CHAR REVEAL */
+document.querySelectorAll('.section-heading').forEach(h=>{
+  const t=h.textContent;
+  h.innerHTML=t.split('').map(c=>c===' '?'<span>&nbsp;</span>':`<span style="display:inline-block;opacity:0;transform:translateY(14px);transition:opacity .5s,transform .5s">${c}</span>`).join('');
+  const co=new IntersectionObserver(en=>{en.forEach(x=>{if(x.isIntersecting){x.target.querySelectorAll('span').forEach((s,i)=>setTimeout(()=>{s.style.opacity='1';s.style.transform='translateY(0)'},i*28));co.unobserve(x.target)}})},{threshold:.5});
+  co.observe(h);
+});
+</script>
+
+<!-- ══════════════════════════════════════
+     THREE.JS 3D MANDALA (ES Module)
+══════════════════════════════════════ -->
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+
+/* ── RENDERER ── */
+const canvas = document.getElementById('webgl-bg');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.1;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+/* ── SCENE + CAMERA ── */
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 100);
+camera.position.set(0, 0, 10);
+
+/* ── ENVIRONMENT (metallic reflections) ── */
+const pmrem = new THREE.PMREMGenerator(renderer);
+const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environment = envTex;
+
+/* ── POST-PROCESSING (bloom) ── */
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(
+  new THREE.Vector2(window.innerWidth, window.innerHeight),
+  0.55,   // strength
+  0.55,   // radius
+  0.2     // threshold
+);
+composer.addPass(bloom);
+
+/* ── RESIZE ── */
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  composer.setSize(window.innerWidth, window.innerHeight);
+});
+
+/* ══════════════════════════════════════
+   KOHINOOR MANDALA GEOMETRY
+   Mathematical reconstruction of the
+   geometric star logo (8-fold symmetry)
+   24 individual extruded triangle meshes
+══════════════════════════════════════ */
+const R = 4.0; // outer radius
+const s = R * Math.SQRT1_2; // R/√2 ≈ 2.828
+
+// ── Key coordinate points ──
+// 8 outer points (clockwise from top, in XY plane)
+function P(i) {
+  const a = Math.PI/2 - i * Math.PI/4;
+  return [R * Math.cos(a), R * Math.sin(a)];
+}
+// 8 inner octagon vertices (intersections of two overlapping squares)
+const Q = [
+  [R - s, s],        // Q0: between P0 & P1  (x=R-s, y=s)
+  [s, R - s],        // Q1: between P1 & P2
+  [s, -(R - s)],     // Q2: between P2 & P3
+  [R - s, -s],       // Q3: between P3 & P4
+  [-(R - s), -s],    // Q4: between P4 & P5
+  [-s, -(R - s)],    // Q5: between P5 & P6
+  [-s, R - s],       // Q6: between P6 & P7
+  [-(R - s), s],     // Q7: between P7 & P0
+];
+// 8 midpoints where cross-lines meet octagon sides
+const RM = [
+  [0, s],            // R0: x=0 on Q7-Q0
+  [R/2, R/2],        // R1: y=x on Q0-Q1
+  [s, 0],            // R2: y=0 on Q1-Q2
+  [R/2, -R/2],       // R3: y=-x on Q2-Q3
+  [0, -s],           // R4: x=0 on Q3-Q4
+  [-R/2, -R/2],      // R5: y=x on Q4-Q5
+  [-s, 0],           // R6: y=0 on Q5-Q6
+  [-R/2, R/2],       // R7: y=-x on Q6-Q7
+];
+const C = [0, 0];
+
+/* ── Material factory ── */
+function goldMat(bright = 1.0, rough = 0.08) {
+  const col = new THREE.Color(0xC9A227);
+  col.r *= bright; col.g *= bright * 0.96; col.b *= bright * 0.62;
+  return new THREE.MeshPhysicalMaterial({
+    color: col,
+    metalness: 0.97,
+    roughness: rough,
+    envMapIntensity: 5.0,
+    side: THREE.DoubleSide
+  });
+}
+
+/* ── Build extruded triangle mesh ── */
+function tri(x1,y1, x2,y2, x3,y3, depth, mat, zOff = 0) {
+  const shape = new THREE.Shape();
+  shape.moveTo(x1, y1);
+  shape.lineTo(x2, y2);
+  shape.lineTo(x3, y3);
+  shape.closePath();
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth, bevelEnabled: true,
+    bevelThickness: 0.035, bevelSize: 0.02, bevelSegments: 4
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.position.z = zOff - depth * 0.5;
+  return mesh;
+}
+
+/* ── Assemble all 24 triangles ── */
+const mandala = new THREE.Group();
+scene.add(mandala);
+
+// Store mesh refs for animation
+const meshes = [];
+
+// ── 8 outer "star point" teeth ──
+// Cardinal (P0,P2,P4,P6) are tall & bright; diagonals are shorter
+for (let i = 0; i < 8; i++) {
+  const pi = P(i), qi_prev = Q[(i + 7) % 8], qi = Q[i];
+  const isCard = i % 2 === 0;
+  const depth = isCard ? 1.1 : 0.55;
+  const m = tri(
+    pi[0], pi[1],
+    qi_prev[0], qi_prev[1],
+    qi[0], qi[1],
+    depth,
+    goldMat(isCard ? 1.05 : 0.88, isCard ? 0.06 : 0.12),
+    isCard ? 0.3 : 0.1
+  );
+  m.userData = { baseZ: m.position.z, freq: 0.28 + i * 0.06, phase: i * 0.785 };
+  mandala.add(m);
+  meshes.push(m);
+}
+
+// ── 16 inner triangles (8 quads × 2) ──
+for (let i = 0; i < 8; i++) {
+  const r0 = RM[i], q = Q[i], r1 = RM[(i + 1) % 8];
+
+  // "Edge" triangle: C → RM[i] → Q[i]
+  const d_edge = 0.4;
+  const m_e = tri(C[0],C[1], r0[0],r0[1], q[0],q[1], d_edge, goldMat(0.8, 0.14), 0.05);
+  m_e.userData = { baseZ: m_e.position.z, freq: 0.22 + i * 0.05, phase: i * 0.785 + 0.4 };
+  mandala.add(m_e); meshes.push(m_e);
+
+  // "Corner" triangle: C → Q[i] → RM[i+1]
+  const d_corn = 0.7;
+  const m_c = tri(C[0],C[1], q[0],q[1], r1[0],r1[1], d_corn, goldMat(0.92, 0.09), 0.12);
+  m_c.userData = { baseZ: m_c.position.z, freq: 0.33 + i * 0.07, phase: i * 0.785 + 0.9 };
+  mandala.add(m_c); meshes.push(m_c);
+}
+
+// ── Outer circle ring (TorusGeometry) ──
+const torusGeo = new THREE.TorusGeometry(R + 0.08, 0.055, 8, 180);
+const torusMesh = new THREE.Mesh(torusGeo, goldMat(0.7, 0.15));
+torusMesh.rotation.x = Math.PI / 2; // face camera
+mandala.add(torusMesh);
+
+// ── Inner octagon ring (thin, decorative) ──
+const innerRingGeo = new THREE.TorusGeometry(s, 0.03, 6, 120);
+const innerRing = new THREE.Mesh(innerRingGeo, goldMat(0.5, 0.2));
+innerRing.rotation.x = Math.PI / 2;
+mandala.add(innerRing);
+
+/* ── LIGHTS ── */
+scene.add(new THREE.AmbientLight(0x3a2a00, 1.2));
+
+const L1 = new THREE.PointLight(0xFFD700, 12, 30);
+const L2 = new THREE.PointLight(0xD4AF37, 9, 28);
+const L3 = new THREE.PointLight(0xFFF0A0, 7, 22);
+const L4 = new THREE.PointLight(0xB8860B, 6, 20);
+[L1, L2, L3, L4].forEach(l => scene.add(l));
+
+/* ── FLOATING GOLD PARTICLES ── */
+const partCount = 120;
+const partGeo = new THREE.BufferGeometry();
+const partPos = new Float32Array(partCount * 3);
+const partVel = new Float32Array(partCount * 3);
+for (let i = 0; i < partCount; i++) {
+  const θ = Math.random() * Math.PI * 2, r = 3 + Math.random() * 9;
+  partPos[i*3]   = r * Math.cos(θ);
+  partPos[i*3+1] = r * Math.sin(θ);
+  partPos[i*3+2] = (Math.random() - 0.5) * 6;
+  partVel[i*3]   = (Math.random() - 0.5) * 0.006;
+  partVel[i*3+1] = (Math.random() - 0.5) * 0.006;
+  partVel[i*3+2] = (Math.random() - 0.5) * 0.004;
+}
+partGeo.setAttribute('position', new THREE.BufferAttribute(partPos, 3));
+const partMat = new THREE.PointsMaterial({
+  color: 0xD4AF37, size: 0.045, transparent: true, opacity: 0.55,
+  blending: THREE.AdditiveBlending, depthWrite: false
+});
+const particles = new THREE.Points(partGeo, partMat);
+scene.add(particles);
+
+/* ── SCROLL & MOUSE STATE ── */
+let scrollProgress = 0;
+let targetRotX = 0, targetRotY = 0;
+let currentRotX = 0, currentRotY = 0;
+let mouseX = 0, mouseY = 0;
+let autoSpin = 0;
+
+window.addEventListener('scroll', () => {
+  scrollProgress = window.scrollY / Math.max(1, document.body.scrollHeight - window.innerHeight);
+  targetRotY = scrollProgress * Math.PI * 3.2;
+  targetRotX = scrollProgress * Math.PI * 0.7;
+}, { passive: true });
+
+document.addEventListener('mousemove', e => {
+  mouseX = (e.clientX / window.innerWidth - 0.5) * 0.25;
+  mouseY = (e.clientY / window.innerHeight - 0.5) * 0.25;
+});
+
+/* ── OPACITY FADE based on hero visibility ── */
+function getCanvasOpacity() {
+  const hero = document.getElementById('hero');
+  const heroBottom = hero.getBoundingClientRect().bottom;
+  const fade = Math.max(0, Math.min(1, heroBottom / window.innerHeight));
+  // 1.0 in hero, fades to 0.18 past hero
+  return 0.18 + 0.82 * fade;
+}
+
+/* ── ANIMATION LOOP ── */
+let prevTime = 0;
+function animate(time) {
+  requestAnimationFrame(animate);
+  const t = time * 0.001;
+  const dt = t - prevTime;
+  prevTime = t;
+
+  // Smooth rotation interpolation
+  currentRotX += (targetRotX - currentRotX) * 0.04;
+  currentRotY += (targetRotY - currentRotY) * 0.04;
+  autoSpin += 0.0018;
+
+  mandala.rotation.x = currentRotX + mouseY;
+  mandala.rotation.y = currentRotY + mouseX + autoSpin;
+  mandala.rotation.z = autoSpin * 0.25;
+
+  // Individual triangle breathing
+  meshes.forEach(m => {
+    const { baseZ, freq, phase } = m.userData;
+    m.position.z = baseZ + Math.sin(t * freq + phase) * 0.08;
+  });
+
+  // Orbiting lights
+  L1.position.set(Math.cos(t * 0.7) * 9,  Math.sin(t * 0.5) * 7,  Math.sin(t * 0.9) * 8 + 3);
+  L2.position.set(Math.sin(t * 0.6) * 8,  Math.cos(t * 0.8) * 9,  Math.cos(t * 0.4) * 7 + 2);
+  L3.position.set(Math.cos(t * 0.5 + 2) * 7, Math.sin(t * 0.7 + 1) * 6, 5);
+  L4.position.set(Math.sin(t * 0.4 + 1) * 10, Math.cos(t * 0.6 + 2) * 8, -3);
+
+  // Particles drift
+  const pp = partGeo.attributes.position.array;
+  for (let i = 0; i < partCount; i++) {
+    pp[i*3]   += partVel[i*3];
+    pp[i*3+1] += partVel[i*3+1];
+    pp[i*3+2] += partVel[i*3+2];
+    // Wrap around
+    if (Math.abs(pp[i*3]) > 14)   partVel[i*3]   *= -1;
+    if (Math.abs(pp[i*3+1]) > 12) partVel[i*3+1] *= -1;
+    if (Math.abs(pp[i*3+2]) > 5)  partVel[i*3+2] *= -1;
+  }
+  partGeo.attributes.position.needsUpdate = true;
+
+  // Bloom intensity: stronger in hero
+  const op = getCanvasOpacity();
+  bloom.strength = 0.25 + op * 0.45;
+  renderer.domElement.style.opacity = Math.max(0.12, op * 0.92 + 0.08);
+
+  composer.render();
+}
+
+/* ── START ── */
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    document.getElementById('preloader').classList.add('hidden');
+    document.getElementById('hero-content').classList.add('visible');
+  }, 1100);
+});
+
+animate(0);
+</script>
+</body>
+</html>

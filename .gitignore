@@ -1,0 +1,6 @@
+pptx_extracted/
+*.pptx
+.claude/
+*.wdp
+node_modules/
+.env
